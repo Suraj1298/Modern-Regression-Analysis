@@ -1,0 +1,273 @@
+---
+title: "Modern Regression Analysis - Assignment 1"
+author: "Suraj Bodhanandan Nhattuvetty"
+format: pdf
+editor: visual
+---
+
+## Question 1
+
+![](Page%201.jpg){width="500"}
+
+## Question 2
+
+![](Page%202.jpg){width="500"}
+
+![](Page%203.jpg){width="500"}
+
+![](Page%204.jpg){width="500"}
+
+## Question 3
+
+Loading the dataset
+
+```{r}
+library(mfp)
+data("bodyfat")
+```
+
+a)Fitting the data
+
+```{r}
+bodyfat$weightkg = bodyfat$weight * 0.453592
+fitted_bodyfat <- lm(bodyfat$brozek ~ bodyfat$weightkg)
+fitted_bodyfat
+```
+
+We do not interpret beta0 as 0 is not in the range of X.
+
+For beta1, the bodyfat increases by 0.3565 per kg. This indicates that more weight tends to higher bodyfat.
+
+b\)
+
+```{r}
+fitted_bodyfat2 <- lm(`brozek` ~ `weightkg` + `abdomen`, data=bodyfat)
+fitted_bodyfat2
+```
+
+There is change in the coefficient of weight, it goes to negative. This is because weightkg and abdomen covariates are strongly correlated
+
+c\)
+
+```{r}
+summary(fitted_bodyfat)$r.squared
+summary(fitted_bodyfat2)$r.squared
+```
+
+The coefficient of determination for the second model is higher than the first, therefore the second model is a better fit for the data.
+
+## Question 4
+
+a\)
+
+```{r}
+data_sim = read.csv("data_simulation.csv")
+n = 300
+values = matrix(NA, ncol =4, nrow = 1000)
+for(i in 1:1000){
+sampled_indexes = sample(1:10000, size = n)
+data_sample = data_sim[sampled_indexes,]
+model = lm(`y` ~ `X1`+`X2`+`X3`, data=data_sample)
+values[i,] = coefficients(model)
+}
+
+```
+
+```{r}
+values_df <- as.data.frame(values)
+colnames(values_df) <- c('Intercept', 'Beta1_hat', 'Beta2_hat', 'Beta3_hat')
+```
+
+```{r}
+library(ggplot2)
+library(gridExtra)
+par(mfrow=c(2,2))
+plot1 <- ggplot(values_df, aes(x=Intercept)) +
+         geom_histogram(bins=10, color='black', fill='red')
+plot2 <- ggplot(values_df, aes(x=Beta1_hat)) +
+         geom_histogram(bins=10, color='black', fill='red')
+plot3 <- ggplot(values_df, aes(x=Beta2_hat)) +
+         geom_histogram(bins=10, color='black', fill='red')
+plot4 <- ggplot(values_df, aes(x=Beta3_hat)) +
+         geom_histogram(bins=10, color='black', fill='red')
+
+grid.arrange(plot1, plot2, plot3, plot4)
+```
+
+2\) Correlation matrix
+
+```{r}
+library(corrplot)
+corrplot(cor(values_df), method='number')
+```
+
+3\) Beta1_hat, Beta2_hat and Beta3_hat looks to be independent. Beta0_hat looks to be negatively related to all the other predictors.
+
+## Question 5
+
+a\) We should select "taxes" predictor as it is highly correlated to the "prices".
+
+b\) The house price will increase by 17.775 (thousands of dollars) with the addition of one bath as we can see from the model output that the coefficient of baths is 17.775.
+
+c\) The p value given in the output of the linear regression model is 9.268e-05. This is much lesser than α which is equal to 0.05. Therefore we reject the null hypothesis H~0~ and there is enough evidence to support the alternate hypothesis. It can interpreted as, the baths predictor has an effect in deciding the price of a house.
+
+## Question 6
+
+Load the dataset
+
+```{r}
+abalone <- read.csv("abalone.csv")
+```
+
+1.  **Exploring Gender**
+
+```{r}
+plot5 <- ggplot(abalone, aes(y=shucked_weight, x=sex))+
+  geom_boxplot()+
+  labs(x="Sex", y="Shucked Weight")
+  #facet_wrap(~ sex)
+plot5
+```
+
+Looking at the boxplot, the weights of the Male and Female abalones seem to be the same.
+
+2.  **Exploring Rings**
+
+```{r}
+abalone$age = abalone$rings + 1.5
+plot6 <- ggplot(abalone, aes(x=age)) +
+  geom_histogram(bins=30)
+plot6
+```
+
+The distribution is not symmetric. From the plot it looks like there is a slight skewness to the right.
+
+3.  **Exploring Rings (2)**
+
+Creating the proper intervals
+
+```{r}
+abalone$age <- cut(abalone$age, 
+                   breaks = c(5,10,15,20,Inf),
+                   labels = c("(5-10]","(10-15]","(15-20]","20+"),
+                   dig.lab = 4)
+```
+
+Plotting the distribution
+
+```{r}
+library(dplyr)
+count_age <- count(abalone, age)
+plot7 <- ggplot(abalone, aes(x=age,y=shucked_weight)) +
+  geom_boxplot()+
+  labs(y="Shucked weight",x="Age",title="Distribution of Age")
+plot7
+```
+
+From the boxplot, it can be seen that the weight increases with age. The intervals (10-15\], (15-20\] and 20+ shucked weights are very similar but there is a slight drop in weight after 15 years of age.
+
+4.  **Correlations**
+
+```{r}
+abalone_num <- select_if(abalone, is.numeric)
+abalone_cor <- cor(abalone_num[ , colnames(abalone_num) != "shucked_weight"],
+                abalone_num$shucked_weight)
+abalone_cor
+
+```
+
+"whole_weight" shows the strongest correlation to "shucked_weight" because it is closest value to 1.
+
+5.  **Scatterplots**
+
+```{r}
+scatter1 <- ggplot(abalone, aes(y=shucked_weight, x=length))+
+              geom_point()+
+              labs(x="Length", y="Shucked Weight")
+scatter2 <- ggplot(abalone, aes(y=shucked_weight, x=diameter))+
+              geom_point()+
+              labs(x="Diameter", y="Shucked weight")
+scatter3 <- ggplot(abalone, aes(y=shucked_weight, x=height))+
+              geom_point()+
+              labs(x="Height", y="Shucked Weight")
+grid.arrange(scatter1, scatter2, scatter3)
+
+```
+
+6.  **Outliers**
+
+```{r}
+box1 <- ggplot(abalone, aes(y=height))+
+        geom_boxplot()+
+        labs(y="Height")
+box1
+```
+
+From the boxplot it can be clearly seen that there are two points which are at the extreme top of the plot, beyond the whiskers of the plot. Therefore these two points which are different from the distribution pattern of the dataset, are outliers.
+
+7.  **Outliers in regression**
+
+```{r}
+fitted_abalone_height <- lm(`shucked_weight` ~ `height`, data=abalone)
+fitted_abalone_height$coefficients
+```
+
+These are the coefficients before the outliers of height are removed. The below code can be used to remove the outliers of height column in the dataset.
+
+```{r}
+abalone_remove <- filter(abalone, height!=max(abalone$height))
+abalone_remove <- filter(abalone_remove, height!=max(abalone_remove$height))
+
+box_remove <- ggplot(abalone_remove, aes(y=height))+
+        geom_boxplot()+
+        labs(y="Height")
+box_remove
+```
+
+We fit the data once again after removing the outliers.
+
+```{r}
+fitted_abalone_height2 <- lm(`shucked_weight` ~ `height`, data=abalone_remove)
+fitted_abalone_height2$coefficients
+```
+
+Beta_1 hat has increased once the outliers were removed. From the new coefficients it can be understood that for every 1 mm increase in height, there will be an increase of shucked_weight by 4.818 instead of 4.112
+
+8.  **Fitted Model**
+
+```{r}
+fitted_abalone_final <- lm(shucked_weight ~ length + diameter + height + rings,
+                           data = abalone)
+summary(fitted_abalone_final)
+```
+
+The equation of the fitted model is as below
+
+Y_hat = -0.4673450 + 1.0166016\*length + 0.7308167\*diameter + 0.6786035\*height -0.0099401\*rings
+
+The coefficient of determination is 0.8269. This means that the model predictions will be pretty good but not perfect as the value is close to 1.
+
+9.  **Future response**
+
+```{r}
+predict_data <- data.frame(length=c(0.456), diameter=c(0.351),
+                           height=c(0.102), rings=c(13.5))
+y_estimate = predict(fitted_abalone_final, newdata = predict_data)
+
+x_new = matrix(c(1, 0.456, 0.351, 0.102, 13.5), ncol=1)
+
+x = model.matrix(fitted_abalone_final)
+
+sigma2 = mean(fitted_abalone_final$residuals^2)
+
+temp = sigma2 * t(x_new)%*% solve((t(x)%*%x))%*%x_new
+
+t_alpha = qt(0.025, nrow(abalone)-5)
+
+future_response_1 = y_estimate + t_alpha * sqrt(sigma2*(1 + temp))
+future_response_2 = y_estimate - t_alpha * sqrt(sigma2*(1 + temp))
+prediction_interval = c(future_response_1, future_response_2)
+print(prediction_interval)
+```
+
+The above given value is the 95% prediction interval for a future response for the shucked weight of an abalone.
